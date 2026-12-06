@@ -131,6 +131,7 @@
             <li><a href="#architect">Agent Architect</a></li>
             <li><a href="#cooperation">Cooperation</a></li>
             <li><a href="#manager">The Manager</a></li>
+            <li><a href="#conversations">Conversations and requests</a></li>
           </ul>
         </li>
         <li><a href="#bdi"><span class="ev-numeral">V</span><span>Cognition</span></a>
@@ -152,11 +153,18 @@
             <li><a href="#custom-tools">Custom tools</a></li>
             <li><a href="#crawler">The Crawler</a></li>
             <li><a href="#knowledge">Wiki, reports, email, MCP</a></li>
+            <li><a href="#mail">Mail, every send approved</a></li>
+            <li><a href="#data-collector">The Data Collector</a></li>
+            <li><a href="#lead-agents">Leads, audits and a keeper</a></li>
             <li><a href="#capabilities">Capability management</a></li>
             <li><a href="#browser">Browser automation</a></li>
           </ul>
         </li>
-        <li><a href="#permissions"><span class="ev-numeral">VIII</span><span>Permissions</span></a></li>
+        <li><a href="#permissions"><span class="ev-numeral">VIII</span><span>Permissions</span></a>
+          <ul>
+            <li><a href="#control-token">The control port's token</a></li>
+          </ul>
+        </li>
         <li><a href="#models"><span class="ev-numeral">IX</span><span>Local intelligence</span></a></li>
         <li><a href="#evolution"><span class="ev-numeral">X</span><span>Evolution</span></a>
           <ul>
@@ -170,7 +178,11 @@
             <li><a href="#harness-codex">What we took from Codex</a></li>
           </ul>
         </li>
-        <li><a href="#configuration"><span class="ev-numeral">XII</span><span>Configuration</span></a></li>
+        <li><a href="#configuration"><span class="ev-numeral">XII</span><span>Configuration</span></a>
+          <ul>
+            <li><a href="#backup">Backup and restore</a></li>
+          </ul>
+        </li>
         <li><a href="#console"><span class="ev-numeral">XIII</span><span>Console</span></a></li>
         <li><a href="#philosophy"><span class="ev-numeral">XIV</span><span>Philosophy</span></a></li>
         <li><a href="#status"><span class="ev-numeral">XV</span><span>Project status</span></a></li>
@@ -636,6 +648,45 @@ evomesh&gt; /confirm</code></pre>
         <code>/exit</code> and <code>/manager</code> itself are out of its reach, so it cannot
         approve its own requests or widen its own access.
       </p>
+
+      <h3 id="conversations">Conversations and requests</h3>
+      <p>
+        Since <code>v0.11.0-alpha.1</code>, an agent keeps its word. Its conversation with you is
+        written to <code>workspace/agents/&lt;agent&gt;/conversation.jsonl</code>: your messages,
+        its answers, the "I'm on it", the answers that came later and the notes it sent in
+        between. It survives a restart, and the agent reads it back with every turn dated, so
+        "what does that mean?" is asked of something it can see.
+      </p>
+      <p>
+        Every request goes to <code>workspace/requests.jsonl</code> with its progress and how it
+        ended: yours to any agent, and every question or task one agent passes to another, linked
+        to the request it was made for. The Manager reads its requests with every answer and
+        looks there before it says something is not done. It was built after a real evening on
+        the Manager's bot: a site audit was finished and stored six minutes after it was asked
+        for, and for two hours three agents said it was not, because the answer had reached the
+        human and nowhere the Manager could read it back.
+      </p>
+      <div class="ev-code">
+        <div class="ev-code-head"><span>console</span><button class="ev-copy" type="button" data-copy></button></div>
+<pre><code class="language-plaintext">/requests                     the latest requests, every agent
+/requests Manager 10          what it was asked and what it asked others
+/agents Manager               one agent's status, phase and goal</code></pre>
+      </div>
+      <ul>
+        <li><strong>You hear at once.</strong> An answer that takes more than a few seconds is
+          preceded by "started, I will write here when I have it", and Telegram shows
+          <em>typing</em> the moment your message arrives.</li>
+        <li><strong>Nothing you say is dropped.</strong> A message sent while the agent is busy is
+          answered right after, on its line.</li>
+        <li><strong>A late answer says what it answers.</strong> One that comes hours or days later
+          opens with the question and when you asked it — the date too, once it is days.</li>
+        <li><strong>Your language, and only yours.</strong> It is detected from what you write; a
+          bare link or "ok" changes nothing, and only you change it. Agents keep it even when a
+          tool or another agent answered in a different one, the questions the Manager passes on
+          carry it, and the mesh's own lines — acknowledgements, headers, failures, task reports —
+          are said in it from a phrase table, never translated by a model. Bulgarian and English
+          for now.</li>
+      </ul>
     </section>
 
     <div class="ev-divider"><span>◇</span></div>
@@ -1251,6 +1302,82 @@ watch:
         allow-list per server. And EvoMesh itself is an MCP server, over the control port.
       </p>
 
+      <h3 class="ev-subhead" id="mail">Mail, with every send approved</h3>
+      <p>
+        Since <code>v0.10.0-alpha.1</code>, each account under <code>email.accounts</code> can send
+        (SMTP), read (an <code>incoming:</code> block, IMAP or POP3), or both, as many accounts as
+        you like. An agent can do nothing with any of them until you grant it, per account and per
+        level: <code>read</code> (<code>mail_search</code>, <code>mail_read</code>,
+        <code>mail_get_thread</code>), <code>send</code> (drafts and replies with correct
+        threading) and <code>manage</code> (read, flag, move, archive — there is no delete).
+      </p>
+      <p>
+        <strong>Every send waits for you.</strong> The exact draft goes to <code>/email
+        pending</code>, the Control Center's Email tab and Telegram; <code>/email approve</code>
+        sends that content once, and editing the draft cancels the request. The Manager can never
+        approve, even under <code>/manager trust on</code>: a mail it read could otherwise talk it
+        into approving its own draft. A send whose connection dropped mid-way is marked
+        <em>uncertain</em> and never retried on its own — a duplicate to a customer is worse than
+        you checking the Sent folder. Mail text reaches a model marked as untrusted, and the
+        <code>mail-assistant</code> template has no shell (<code>shell: false</code>).
+      </p>
+      <div class="ev-code">
+        <div class="ev-code-head"><span>console</span><button class="ev-copy" type="button" data-copy></button></div>
+<pre><code class="language-plaintext">/email grant &lt;agent&gt; &lt;account&gt; read|send|manage
+/email pending                what waits for your approval
+/email approve|deny &lt;draft&gt;   send exactly that draft once, or refuse it
+/email sync [account]         fetch new mail now</code></pre>
+      </div>
+
+      <h3 class="ev-subhead" id="data-collector">The Data Collector</h3>
+      <p>
+        Since <code>v0.10.0-alpha.1</code>, the mesh can feed your own Data Collector. Agents never
+        hold its key: <code>/dc grant &lt;agent&gt; write business,contact</code> gives one
+        <code>dc_record_event</code> for those entity types, <code>read</code> gives
+        <code>dc_query</code>. An event is written to a local outbox before the tool answers, so
+        nothing is lost while the collector is offline, and it is delivered at least once with
+        backoff, <code>Retry-After</code> and dead letters. Grants are checked again at delivery:
+        revoking one quarantines what was already queued.
+      </p>
+      <p>
+        Since <code>v0.11.0-alpha.1</code>, records are stored flat so the collector's dashboard
+        has columns, many records go in one write (<code>data_collector.plain_batch</code>) for a
+        collector that limits writes per key, and <code>dc_query</code> helps a small model find
+        things: it names the entity types there are, and the fields a collection can be filtered
+        on, when it gets one wrong; it says that filters are exact and that, without one, records
+        come newest first; and a very long value, such as a PDF in base64, comes back as its size.
+      </p>
+      <div class="ev-code">
+        <div class="ev-code-head"><span>console</span><button class="ev-copy" type="button" data-copy></button></div>
+<pre><code class="language-plaintext">/dc status                    target, outbox counts, last sync and error
+/dc grant &lt;agent&gt; write|read &lt;type,...|*&gt;
+/dc dead [n]  /dc retry &lt;id|all&gt;  /dc pause|resume</code></pre>
+      </div>
+
+      <h3 class="ev-subhead" id="lead-agents">Leads, audits and a keeper</h3>
+      <p>
+        Three templates added in <code>v0.11.0-alpha.1</code> work with a local
+        EvoMesh-LeadCollector over MCP and with the Data Collector:
+      </p>
+      <ul>
+        <li><strong>Lead Researcher</strong> starts a collection campaign for any place and kind of
+          business beside the ones running, reports on them, and pauses, resumes or stops them.
+          With <code>browser.keep_running</code> the mesh keeps the automation Chrome it collects
+          through running, at boot and whenever it closed, until <code>/browser stop</code>.</li>
+        <li><strong>Marketing Auditor</strong> orders a branded Marketing Audit Report (PDF) for a
+          business you name or for any website. The report is written by the collector's audit
+          module, not by a model, so every figure is an observation with its source and date; the
+          agent follows it to the end and hands you the scores, the main gaps, what was not checked,
+          and the PDF.</li>
+        <li><strong>Data Keeper</strong> records what you ask it to keep in the Data Collector and
+          answers from the stored records.</li>
+      </ul>
+      <p>
+        A reactive agent now also works a goal another agent assigned it: the Manager's
+        <code>assign_task</code> used to leave it queued behind the agent's own standing work,
+        with zero cycles.
+      </p>
+
       <h3 class="ev-subhead" id="capabilities">Capability management</h3>
       <p>
         Tools, skills and MCP servers stay in their own registries. Since <code>v0.6.0-alpha.1</code>,
@@ -1410,6 +1537,17 @@ Rolled back 'word_count' to its previous version (tools/word_count/TOOL.md).</co
           processes or hostile code at the operating-system level.
         </p>
       </aside>
+      <h3 class="ev-subhead" id="control-token">The control port's token</h3>
+      <p>
+        Localhost is not a boundary on its own: a browser reaches it. Until
+        <code>v0.10.0-alpha.1</code> a web page could <code>fetch()</code> the control port and have
+        its request body run as a console command. Now a line that is not a JSON object ends the
+        connection, and every command except <code>/ping</code> must carry the token the mesh
+        writes to <code>.runtime/control.token</code> at each start, readable only by your user.
+        The Control Center, the service scripts, the MCP server and the Crawler's scheduling tool
+        all send it; a script of your own must read the file and add <code>"token"</code> to each
+        request. The token keeps out the browser and other users, not code your own account runs.
+      </p>
     </section>
 
     <div class="ev-divider"><span>◇</span></div>
@@ -2015,10 +2153,30 @@ models:
             <tr><td><code>procedures.enabled</code></td><td>The emergency stop for typed procedures. Off, no new typed execution starts and running ones still settle; goals fall back to the legacy path. <code>/typed disable</code> does the same until restart.</td></tr>
             <tr><td><code>procedures.collect_traces</code></td><td>Offer agents' harness jobs the contract-backed json tools and record verified occurrences as learning traces. Promotion is always manual.</td></tr>
             <tr><td><code>harness.max_steps</code> / <code>max_seconds</code></td><td>The room one harness job gets. A job that keeps ending <code>capped</code> having written nothing at all — not answered wrongly, just cut off — needs both raised together, or time becomes the next cap.</td></tr>
+            <tr><td><code>email.accounts.*</code></td><td>Each account sends (SMTP), reads (<code>incoming:</code>, IMAP or POP3), or both. Passwords go by <code>password_ref</code> into <code>evomesh.secrets.yaml</code>. <code>approval_exempt</code> lists recipients that skip the wait for that account; <code>max_per_day</code> caps sends.</td></tr>
+            <tr><td><code>data_collector.*</code></td><td>Off by default. Your collector's URL, workspace and project, the entity-type-to-collection map, and the key by <code>credential_ref</code>. <code>plain_batch</code> sends many records per write.</td></tr>
+            <tr><td><code>browser.keep_running</code></td><td>Start the automation Chrome at boot and again whenever it has closed, so a collector working inside it keeps working. <code>/browser stop</code> holds it down until <code>/browser start</code>.</td></tr>
             <tr><td><code>models.providers.*.timeout_seconds</code></td><td>How long one inference may take, per provider. Default 600. A 30B model on a busy GPU regularly needs minutes, and a ceiling that is too low reads to a human as a broken agent.</td></tr>
           </tbody>
         </table>
       </div>
+
+      <h3 class="ev-subhead" id="backup">Backup and restore</h3>
+      <div class="ev-code">
+        <div class="ev-code-head"><span>Terminalis</span><button class="ev-copy" type="button" data-copy></button></div>
+<pre><code class="language-plaintext">python -m evomesh.backup create [--include-secrets] [--include-browser-profile]
+python -m evomesh.backup verify backups\evomesh-20261124-101500.zip
+python -m evomesh.backup restore backups\evomesh-20261124-101500.zip --target D:\EvoMesh-restore</code></pre>
+      </div>
+      <p>
+        Since <code>v0.10.0-alpha.1</code>, a backup is a zip with a consistent copy of the
+        database (safe while the mesh runs), the workspace, skills, tools, templates and config,
+        and a manifest with every file's SHA-256. Secrets are included only on request, encrypted
+        for your Windows user; the browser profile only on request. A restore goes into a directory
+        of its own unless you pass <code>--overwrite</code>, and never into one a running mesh holds.
+        A database written by a newer EvoMesh is refused at startup, and one about to be migrated
+        is copied to <code>data/backups/</code> first.
+      </p>
     </section>
 
     <div class="ev-divider"><span>◇</span></div>
@@ -2035,7 +2193,8 @@ models:
         <div class="ev-code-head"><span>/help</span><button class="ev-copy" type="button" data-copy></button></div>
 <pre><code class="language-plaintext">/help                         Show this help
 /status                       Environment and provider health
-/agents                       Agents with desired status and live phase
+/agents [agent]               Agents with desired status and live phase
+/requests [agent] [n]         What was asked of whom, and how it went
 /skills                       List available skills
 /tools                        List custom tools, and which are inactive
 /tool install|refresh|validate|rollback  Install staged, rescan, check, put the last version back
@@ -2051,6 +2210,14 @@ models:
 /manager pending|approve|deny &lt;n&gt;  Commands waiting for your yes
 /manager trust on|off         Let what you asked for run, grants included
 /coordination &lt;agent&gt; on|off  Its tools for handing out work, repeats and stop
+/reports [agent] [n]          Its last n reports as sent to you
+/email accounts|status        Accounts, who may use each, and when each folder last synced
+/email grant|revoke &lt;agent&gt; &lt;account&gt; [send|read|manage]
+/email pending|approve|deny &lt;draft&gt;  Every send waits for you
+/email sync [account]         Fetch new mail now
+/dc status|sync|pause|resume  The Data Collector outbox
+/dc dead [n]|retry &lt;id|all&gt;|cancel &lt;id&gt;
+/dc grant &lt;agent&gt; write|read &lt;type,...|*&gt;  |  /dc revoke &lt;agent&gt;
 /models [provider]            List models exposed by a provider
 /chat &lt;agent-name&gt;            Select an agent
 /model &lt;agent&gt; &lt;model&gt; [prov] Change one agent's provider/model
@@ -2108,7 +2275,9 @@ models:
       <p>
         Plain text goes to the selected agent. The console implements a channel contract, so further
         adapters can be added without touching agent logic. The local control channel listens only on
-        <code>127.0.0.1:8765</code>.
+        <code>127.0.0.1:8765</code>, and every command but <code>/ping</code> carries the token
+        from <code>.runtime/control.token</code> (see <a href="#control-token">the control port's
+        token</a>).
       </p>
       <p>
         Telegram is not only mesh-wide. Any agent can be given its own private bot — its own
@@ -2289,7 +2458,14 @@ models:
           commands with your approval for anything that changes the mesh. And, since
           <code>v0.9.0-alpha.1</code>, repeats on a clock that survive restarts, one numbered
           list of what an agent runs, stop by number or by name, goals that say who asked for
-          them, and the same tools for any agent.
+          them, and the same tools for any agent. And, since <code>v0.10.0-alpha.1</code>, mail
+          from as many accounts as you have with every send waiting for your approval, an outbox
+          to your own Data Collector, backup and restore, and a control port that answers only
+          clients holding its token. And, since <code>v0.11.0-alpha.1</code>, conversations and
+          requests kept on disk with their outcome, an answer that starts within seconds, late
+          answers that say what they answer, every line in the human's own language, and
+          templates that collect leads, audit websites into branded PDFs, and keep records in the
+          Data Collector.
         </p>
       </aside>
 
